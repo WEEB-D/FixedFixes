@@ -77,7 +77,7 @@ export default function Estimator() {
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       quality: 0.6,
     });
     if (!res.canceled && res.assets?.[0]) {

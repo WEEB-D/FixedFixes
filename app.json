@@ -6,10 +6,6 @@
     "orientation": "portrait",
     "scheme": "fixedfixes",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "backgroundColor": "#1B3A5B"
-    },
     "android": {
       "package": "com.fixedfixes.app",
       "adaptiveIcon": {
@@ -22,6 +18,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1B3A5B"
+        }
+      ],
       [
         "expo-image-picker",
         {
