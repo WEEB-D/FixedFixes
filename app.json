@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "FixedFixes",
+    "slug": "fixedfixes",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "fixedfixes",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#1B3A5B"
+    },
+    "android": {
+      "package": "com.fixedfixes.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1B3A5B"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "FixedFixes memerlukan akses foto untuk estimasi AI.",
+          "cameraPermission": "FixedFixes memerlukan akses kamera untuk estimasi AI."
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
