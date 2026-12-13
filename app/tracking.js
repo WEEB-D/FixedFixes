@@ -9,18 +9,23 @@ import {
   Easing,
   ScrollView,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, spacing, shadow } from '../src/theme';
-import { PARTNERS, ORDER_STAGES } from '../src/data';
-
-// Pick a partner for the demo (pipe specialist fits the common demo query).
-const PARTNER = PARTNERS[0];
+import { colors, radius, spacing, shadow, formatRupiah } from '../src/theme';
+import { PARTNERS, MITRA, SERVICES, ORDER_STAGES } from '../src/data';
 
 export default function Tracking() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
+
+  // Reflect the mitra/service/price chosen in the flow (fallback to a default).
+  const PARTNER =
+    MITRA.find((m) => m.id === params.mitraId) || PARTNERS[0] || MITRA[0];
+  const svc = SERVICES.find((s) => s.id === params.serviceId);
+  const jobTitle = params.title || svc?.name || 'Pipe-Fix · Pipa wastafel bocor';
+  const jobPrice = params.price ? Number(params.price) : 243000;
 
   const [stageIndex, setStageIndex] = useState(0);
   const [eta, setEta] = useState(12);
@@ -168,13 +173,26 @@ export default function Tracking() {
                 </View>
               </View>
               <View style={styles.plate}>
-                <Text style={styles.plateText}>{PARTNER.vehicle}</Text>
+                <Text style={styles.plateText}>{PARTNER.vehicle || 'B 3482 KXT'}</Text>
               </View>
             </View>
 
             {/* Contact actions */}
             <View style={styles.contactRow}>
-              <Pressable style={styles.contactBtn}>
+              <Pressable
+                style={styles.contactBtn}
+                onPress={() =>
+                  router.push({
+                    pathname: '/chat',
+                    params: {
+                      mitraId: PARTNER.id,
+                      serviceId: params.serviceId,
+                      title: jobTitle,
+                      price: String(jobPrice),
+                    },
+                  })
+                }
+              >
                 <Ionicons name="chatbubble-ellipses" size={18} color={colors.navy} />
                 <Text style={styles.contactText}>Chat</Text>
               </Pressable>
@@ -192,11 +210,11 @@ export default function Tracking() {
             <View style={styles.orderBox}>
               <View style={styles.orderRow}>
                 <Text style={styles.orderLabel}>Layanan</Text>
-                <Text style={styles.orderValue}>Pipe-Fix · Pipa wastafel bocor</Text>
+                <Text style={styles.orderValue}>{jobTitle}</Text>
               </View>
               <View style={styles.orderRow}>
                 <Text style={styles.orderLabel}>Harga Pasti</Text>
-                <Text style={[styles.orderValue, styles.orderPrice]}>Rp243.000</Text>
+                <Text style={[styles.orderValue, styles.orderPrice]}>{formatRupiah(jobPrice)}</Text>
               </View>
               <View style={styles.orderRow}>
                 <Text style={styles.orderLabel}>ID Pesanan</Text>

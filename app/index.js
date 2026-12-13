@@ -19,8 +19,13 @@ export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
+  // AI chatbot path (hero card, search bar).
   const goEstimator = (serviceId) =>
     router.push({ pathname: '/estimator', params: serviceId ? { serviceId } : {} });
+
+  // Service tiles use the step-by-step wizard (Halodoc/Sejasa style).
+  const goWizard = (serviceId) =>
+    router.push({ pathname: '/wizard', params: { serviceId } });
 
   return (
     <View style={styles.screen}>
@@ -80,7 +85,7 @@ export default function Home() {
             <Pressable
               key={s.id}
               style={styles.serviceCard}
-              onPress={() => goEstimator(s.id === 'more' ? undefined : s.id)}
+              onPress={() => (s.id === 'more' ? goEstimator() : goWizard(s.id))}
             >
               <View style={styles.serviceIconWrap}>
                 <ServiceIcon service={s} size={26} color={colors.navy} />
@@ -115,7 +120,14 @@ export default function Home() {
         </View>
       </ScrollView>
 
-      <BottomNav active="home" onEstimator={() => goEstimator()} />
+      <BottomNav
+        active="home"
+        onEstimator={() => goEstimator()}
+        onTab={(k) => {
+          if (k === 'orders') router.push('/orders');
+          if (k === 'chat') router.push('/estimator');
+        }}
+      />
     </View>
   );
 }

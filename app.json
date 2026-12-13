@@ -32,10 +32,12 @@
         }
       ],
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      "expo-status-bar"
     ],
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "baseUrl": "/FixedFixes"
     }
   }
 }

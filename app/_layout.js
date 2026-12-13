@@ -18,6 +18,10 @@ export default function RootLayout() {
         >
           <Stack.Screen name="index" />
           <Stack.Screen name="estimator" />
+          <Stack.Screen name="wizard" />
+          <Stack.Screen name="partners" />
+          <Stack.Screen name="chat" />
+          <Stack.Screen name="orders" />
           <Stack.Screen name="tracking" />
         </Stack>
       </SafeAreaProvider>

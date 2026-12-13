@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, radius, spacing } from '../src/theme';
 import { SERVICES } from '../src/data';
-import { buildEstimate, estimateIntro } from '../src/estimator';
+import { estimateIntro } from '../src/estimator';
+import { estimateWithGemini } from '../src/gemini';
 import EstimateCard from '../src/components/EstimateCard';
 
 let idSeq = 1;
@@ -78,10 +79,12 @@ export default function Estimator() {
     }
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.6,
+      quality: 0.5,
+      base64: true,
     });
     if (!res.canceled && res.assets?.[0]) {
-      setPendingImage(res.assets[0].uri);
+      const a = res.assets[0];
+      setPendingImage({ uri: a.uri, dataUrl: a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri });
     }
   };
 
@@ -94,32 +97,33 @@ export default function Estimator() {
       ]);
       return;
     }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.6 });
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.5, base64: true });
     if (!res.canceled && res.assets?.[0]) {
-      setPendingImage(res.assets[0].uri);
+      const a = res.assets[0];
+      setPendingImage({ uri: a.uri, dataUrl: a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri });
     }
   };
 
-  const send = () => {
+  const send = async () => {
     const text = input.trim();
-    const image = pendingImage;
+    const image = pendingImage; // { uri, dataUrl } | null
     if (!text && !image) return;
 
     // User message (text and/or image)
     setMessages((m) => [
       ...m,
-      { id: nextId(), role: 'user', type: 'bundle', text, image },
+      { id: nextId(), role: 'user', type: 'bundle', text, image: image?.uri },
     ]);
     setInput('');
     setPendingImage(null);
     setTyping(true);
 
-    // Simulate the AI "thinking", then produce the local-mock estimate.
-    setTimeout(() => {
-      const estimate = buildEstimate({
-        serviceId: preService?.id,
+    // Call the real Gemini API (falls back to local mock inside estimateWithGemini).
+    try {
+      const estimate = await estimateWithGemini({
         text,
-        hasImage: !!image,
+        serviceId: preService?.id,
+        imageDataUrl: image?.dataUrl,
       });
       setLastEstimate(estimate);
       setTyping(false);
@@ -127,14 +131,20 @@ export default function Estimator() {
         ...m,
         { id: nextId(), role: 'bot', type: 'text', text: estimateIntro(estimate) },
         { id: nextId(), role: 'bot', type: 'estimate', estimate },
+        { id: nextId(), role: 'bot', type: 'actions', estimate },
+      ]);
+    } catch (e) {
+      setTyping(false);
+      setMessages((m) => [
+        ...m,
         {
           id: nextId(),
           role: 'bot',
-          type: 'actions',
-          estimate,
+          type: 'text',
+          text: 'Maaf, terjadi kendala saat menghitung estimasi. Coba kirim ulang ya.',
         },
       ]);
-    }, 1100);
+    }
   };
 
   const suggestions = ['Pipa wastafel bocor', 'Lampu ruang tamu mati', 'Genteng bocor saat hujan', 'Keramik lantai pecah'];
@@ -171,7 +181,20 @@ export default function Estimator() {
         contentContainerStyle={{ padding: spacing(4), paddingBottom: spacing(4) }}
       >
         {messages.map((msg) => (
-          <MessageBubble key={msg.id} msg={msg} onBook={() => router.push('/tracking')} />
+          <MessageBubble
+            key={msg.id}
+            msg={msg}
+            onBook={(est) =>
+              router.push({
+                pathname: '/partners',
+                params: {
+                  serviceId: est?.service?.id || preService?.id || 'all-fix',
+                  title: est?.service?.name || 'Perbaikan',
+                  price: String(est?.total || ''),
+                },
+              })
+            }
+          />
         ))}
 
         {typing && (
@@ -201,7 +224,7 @@ export default function Estimator() {
       {/* Image preview before sending */}
       {pendingImage && (
         <View style={styles.previewRow}>
-          <Image source={{ uri: pendingImage }} style={styles.previewImg} />
+          <Image source={{ uri: pendingImage.uri }} style={styles.previewImg} />
           <Text style={styles.previewText}>Foto siap dikirim</Text>
           <Pressable onPress={() => setPendingImage(null)} hitSlop={8}>
             <Ionicons name="close-circle" size={22} color={colors.textMuted} />
@@ -224,6 +247,8 @@ export default function Estimator() {
           value={input}
           onChangeText={setInput}
           multiline
+          textAlignVertical="top"
+          underlineColorAndroid="transparent"
         />
         {/* Mic is icon-only / decorative per request */}
         <Pressable style={styles.iconBtn} hitSlop={8}>
@@ -257,12 +282,12 @@ function MessageBubble({ msg, onBook }) {
     return (
       <View style={[styles.bubbleRow, styles.botRow]}>
         <View style={styles.actionsWrap}>
-          <Pressable style={styles.primaryBtn} onPress={onBook}>
+          <Pressable style={styles.primaryBtn} onPress={() => onBook(msg.estimate)}>
             <MaterialCommunityIcons name="account-hard-hat" size={18} color={colors.white} />
-            <Text style={styles.primaryBtnText}>Pesan & Cari Mitra</Text>
+            <Text style={styles.primaryBtnText}>Pilih Mitra</Text>
           </Pressable>
           <Text style={styles.actionHint}>
-            Harga di atas akan dikunci saat kamu memesan.
+            Harga di atas akan dikunci saat kamu memilih mitra.
           </Text>
         </View>
       </View>
@@ -377,13 +402,17 @@ const styles = StyleSheet.create({
   iconBtn: { padding: 8 },
   textInput: {
     flex: 1,
+    minHeight: 42,
     maxHeight: 100,
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 20,
     color: colors.text,
     backgroundColor: colors.bg,
     borderRadius: radius.lg,
     paddingHorizontal: spacing(3),
-    paddingVertical: Platform.OS === 'ios' ? 10 : 6,
+    paddingVertical: 10,
+    // Remove the blue focus ring on web so text/caret stay visible.
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null),
   },
   sendBtn: {
     width: 40,

@@ -22,7 +22,17 @@ export default function EstimateCard({ estimate }) {
       <View style={styles.header}>
         <MaterialCommunityIcons name="robot-happy" size={18} color={colors.accent} />
         <Text style={styles.headerText}>Estimasi AI — {estimate.service.name}</Text>
+        {estimate.source === 'ai' && (
+          <View style={styles.liveTag}>
+            <MaterialCommunityIcons name="lightning-bolt" size={10} color={colors.white} />
+            <Text style={styles.liveTagText}>Gemini</Text>
+          </View>
+        )}
       </View>
+
+      {estimate.diagnosis ? (
+        <Text style={styles.diagnosis}>{estimate.diagnosis}</Text>
+      ) : null}
 
       <View style={styles.priceBlock}>
         <Text style={styles.priceLabel}>Harga Pasti (Fixed)</Text>
@@ -46,6 +56,13 @@ export default function EstimateCard({ estimate }) {
         hint={`${Math.round(estimate.bufferRate * 100)}% — antisipasi kendala tak terduga`}
         value={formatRupiah(estimate.buffer)}
       />
+      {estimate.baseFee ? (
+        <Row
+          label="Biaya pemesanan"
+          hint="Base fee FixedFixes per pesanan"
+          value={formatRupiah(estimate.baseFee)}
+        />
+      ) : null}
 
       <View style={styles.divider} />
       <Row label="Total" value={formatRupiah(estimate.total)} strong />
@@ -81,8 +98,25 @@ const styles = StyleSheet.create({
     padding: spacing(4),
     width: '100%',
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing(3) },
-  headerText: { fontWeight: '700', color: colors.navy, fontSize: 13 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing(2) },
+  headerText: { fontWeight: '700', color: colors.navy, fontSize: 13, flexShrink: 1 },
+  liveTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  liveTagText: { color: colors.white, fontSize: 9, fontWeight: '800' },
+  diagnosis: {
+    fontSize: 12,
+    color: colors.textMuted,
+    fontStyle: 'italic',
+    marginBottom: spacing(3),
+    lineHeight: 17,
+  },
   priceBlock: {
     backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
